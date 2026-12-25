@@ -1,0 +1,13 @@
+Forest Airdrop — House update
+Minecraft: 1.21.11 / Fabric / Java 21
+
+New content:
+- Craft Forest House in a crafting table: top row = 3 oak stairs; middle and bottom rows = 6 oak planks.
+- Place the Forest House block to generate an oak cabin.
+- Look at the house and press G to open the upgrade panel.
+- Upgrade levels: 2 (16 iron ingots), 3 (12 diamonds), 4 (8 netherite ingots). Creative mode skips costs.
+- Upgrades add a larger footprint, porch, windows, lanterns, second-storey details and garden decorations.
+- The Forest Airdrop barrel remains a separate object and its code is unchanged.
+
+Build using GitHub Actions workflow: .github/workflows/build.yml
+The jar is uploaded as the Forest-Airdrop-JAR artifact after a successful Actions run.

@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "level=1": { "model": "forest_airdrop:block/forest_house" },
+    "level=2": { "model": "forest_airdrop:block/forest_house" },
+    "level=3": { "model": "forest_airdrop:block/forest_house" },
+    "level=4": { "model": "forest_airdrop:block/forest_house" }
+  }
+}

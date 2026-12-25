@@ -3,14 +3,20 @@ package com.caxar72.forestdrop;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import com.caxar72.forestdrop.house.ForestHouseBlock;
+import com.caxar72.forestdrop.network.HouseUpgradePayload;
 import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
+import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.entity.BarrelBlockEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.item.Items;
+import net.minecraft.item.BlockItem;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.registry.RegistryKey;
@@ -43,6 +49,14 @@ public class ForestAirdrop implements ModInitializer {
             .registryKey(RegistryKey.of(RegistryKeys.ITEM, ITEM_ID)))
     );
 
+    public static final Identifier HOUSE_ID = Identifier.of(MOD_ID, "forest_house");
+    public static final ForestHouseBlock FOREST_HOUSE = Registry.register(Registries.BLOCK, HOUSE_ID,
+        new ForestHouseBlock(AbstractBlock.Settings.create()
+            .strength(2.0f).registryKey(RegistryKey.of(RegistryKeys.BLOCK, HOUSE_ID))));
+    public static final Item FOREST_HOUSE_ITEM = Registry.register(Registries.ITEM, HOUSE_ID,
+        new BlockItem(FOREST_HOUSE, new Item.Settings().maxCount(1)
+            .registryKey(RegistryKey.of(RegistryKeys.ITEM, HOUSE_ID))));
+
     public static final ScreenHandlerType<ForestAirdropScreenHandler> BARREL_SCREEN =
         Registry.register(Registries.SCREEN_HANDLER,
             Identifier.of(MOD_ID, "forest_barrel"),
@@ -58,6 +72,41 @@ public class ForestAirdrop implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        PayloadTypeRegistry.playC2S().register(HouseUpgradePayload.ID, HouseUpgradePayload.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(HouseUpgradePayload.ID, (payload, context) -> {
+            var player = context.player();
+            var world = player.getWorld();
+            BlockPos pos = payload.pos();
+            if (player.squaredDistanceTo(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > 64.0) return;
+            if (!world.getBlockState(pos).isOf(FOREST_HOUSE)) return;
+            int current = world.getBlockState(pos).get(ForestHouseBlock.LEVEL);
+            int requested = payload.level();
+            if (requested != current + 1 || requested > 4) return;
+            Item costItem = requested == 2 ? Items.IRON_INGOT : requested == 3 ? Items.DIAMOND : Items.NETHERITE_INGOT;
+            int cost = requested == 2 ? 16 : requested == 3 ? 12 : 8;
+            if (!player.getAbilities().creativeMode) {
+                int count = 0;
+                for (int i = 0; i < player.getInventory().size(); i++) {
+                    ItemStack stack = player.getInventory().getStack(i);
+                    if (stack.isOf(costItem)) count += stack.getCount();
+                }
+                if (count < cost) {
+                    player.sendMessage(Text.literal("Не хватает ресурсов: " + cost + " " + costItem.getName().getString()), true);
+                    return;
+                }
+                int left = cost;
+                for (int i = 0; i < player.getInventory().size() && left > 0; i++) {
+                    ItemStack stack = player.getInventory().getStack(i);
+                    if (!stack.isOf(costItem)) continue;
+                    int take = Math.min(left, stack.getCount());
+                    stack.decrement(take);
+                    left -= take;
+                }
+            }
+            world.setBlockState(pos, world.getBlockState(pos).with(ForestHouseBlock.LEVEL, requested), Block.NOTIFY_ALL);
+            ForestHouseBlock.build(world, pos, requested);
+            player.sendMessage(Text.literal("Дом улучшен до уровня " + requested + "!"), true);
+        });
         ServerTickEvents.END_SERVER_TICK.register(ForestAirdrop::tickSites);
 
         // Only forest airdrop barrels open this custom menu.
