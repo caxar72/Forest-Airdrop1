@@ -75,7 +75,7 @@ public class ForestAirdrop implements ModInitializer {
         PayloadTypeRegistry.playC2S().register(HouseUpgradePayload.ID, HouseUpgradePayload.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(HouseUpgradePayload.ID, (payload, context) -> {
             var player = context.player();
-            var world = player.getWorld();
+            var world = player.getServerWorld();
             BlockPos pos = payload.pos();
             if (player.squaredDistanceTo(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > 64.0) return;
             if (!world.getBlockState(pos).isOf(FOREST_HOUSE)) return;
