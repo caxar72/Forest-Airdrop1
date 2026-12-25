@@ -28,7 +28,7 @@ public class ForestHouseBlock extends Block {
     @Override
     public void onPlaced(World world, BlockPos pos, BlockState state, LivingEntity placer, ItemStack itemStack) {
         super.onPlaced(world, pos, state, placer, itemStack);
-        if (!world.isClient) build(world, pos, 1);
+        if (!world.isClient()) build(world, pos, 1);
     }
 
     public static void build(World world, BlockPos origin, int level) {
