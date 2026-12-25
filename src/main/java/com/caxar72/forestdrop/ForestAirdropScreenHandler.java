@@ -45,10 +45,21 @@ public class ForestAirdropScreenHandler extends ScreenHandler {
 
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                addSlot(new Slot(inventory, col + row * 9, 8 + col * 18, 18 + row * 18));
+                int slotIndex = col + row * 9;
+                addSlot(new Slot(inventory, slotIndex, 8 + col * 18, 58 + row * 18) {
+                    @Override
+                    public boolean canInsert(ItemStack stack) {
+                        return slotIndex != 26;
+                    }
+
+                    @Override
+                    public boolean canTakeItems(PlayerEntity player) {
+                        return slotIndex != 26;
+                    }
+                });
             }
         }
-        addPlayerSlots(playerInventory, 8, 126);
+        addPlayerSlots(playerInventory, 8, 166);
     }
 
     public int getLevel() { return properties.get(0); }
